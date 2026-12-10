@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where's This?</title>
+<meta name="claude:search" content="A local landmark guessing game demo: a picture starts zoomed right in, and each wrong guess zooms it out further. Type a landmark name to guess, with five tries, then see the full picture and a shareable score. Like a zoomed-photo daily guessing puzzle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: cheerful local-paper puzzle corner, a bit of a tease
+IDEA: a magnifying-glass close-up in the Scoop's puzzle page
+PICTURE: the square photo frame, zoomed in, top of the page
+COLOUR and TYPE: primrose #f6d23c band, Wire blue #123a7a, coral accent; Archivo + Inter
+LAYOUT: one centred column: title, frame, guess box, guesses, result
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#fffbea,#0e1a33);--ink:light-dark(#10223a,#f3f1e6);--muted:light-dark(#5a6475,#a9b3c7);
+--card:light-dark(#efe6c4,#1c2b4d);--band:#f6d23c;--blue:#123a7a;--coral:#f39a7d;--green:#9ccf8f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#10223a;padding:22px max(5vw,16px) 18px;border-bottom:6px solid var(--blue)}
+header .in{max-width:520px;margin:0 auto}
+.kick{font:700 14px Archivo,sans-serif;color:var(--blue)}
+h1{font:800 clamp(30px,7vw,44px)/1.05 Archivo,sans-serif;margin:4px 0 6px}
+header p{margin:0;font-size:15px}
+main{max-width:520px;margin:0 auto;padding:20px max(4vw,12px) 48px}
+.demo{font-size:13px;color:var(--muted);margin:0 0 12px}
+.frame{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#fff;border:4px solid var(--blue)}
+.frame svg{position:absolute;inset:0;width:100%;height:100%;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.lens{position:absolute;left:10px;top:10px;background:var(--blue);color:#fff;font:700 13px Archivo,sans-serif;padding:4px 10px;border-radius:999px}
+@media(prefers-reduced-motion:reduce){.frame svg{transition:none}}
+.tries{display:flex;gap:6px;justify-content:center;margin:14px 0 10px}
+.tries span{width:34px;height:10px;border-radius:5px;background:var(--card)}
+.tries .x{background:var(--coral)}.tries .ok{background:var(--green)}
+form{display:flex;gap:8px}
+input{flex:1;min-height:48px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:16px Inter,sans-serif;padding:0 12px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn{min-height:48px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:700 15px Archivo,sans-serif;cursor:pointer}
+.btn.go{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.35;cursor:default}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+#msg{font-weight:600;min-height:24px}
+#log{list-style:none;padding:0;margin:12px 0 0}
+#log li{padding:8px 12px;border-radius:8px;background:var(--card);margin-bottom:6px;display:flex;justify-content:space-between}
+#log li b{font-family:Archivo,sans-serif}
+#end{display:none;margin-top:18px;padding:18px;border-radius:12px;background:var(--card);text-align:center}
+#end h2{font:800 24px Archivo,sans-serif;margin:0 0 4px}
+#fact{margin:6px 0 10px}
+#score{font-size:22px;margin:6px 0 12px}
+.next{margin-top:22px;text-align:center}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<!-- Warrington Scoop landmark drawings. Fills use CSS variables so changing the brand colours recolours the art. -->
+
+<symbol id="art-goldengates" viewBox="0 0 220 160">
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <g stroke="#111" stroke-width="7">
+      <path d="M55 150V84M66 150V78M77 150V73M88 150V69M99 150V67M121 150V67M132 150V69M143 150V73M154 150V78M165 150V84M44 108H176M44 140H176"/>
+    </g>
+    <g stroke="var(--yellow,#F2C14E)" stroke-width="3">
+      <path d="M55 150V84M66 150V78M77 150V73M88 150V69M99 150V67M121 150V67M132 150V69M143 150V73M154 150V78M165 150V84M44 108H176M44 140H176"/>
+    </g>
+    <path d="M110 150V64" stroke="#111" stroke-width="9"/>
+    <path d="M110 150V64" stroke="var(--yellow,#F2C14E)" stroke-width="4"/>
+    <path d="M44 92Q110 40 176 92" stroke="#111" stroke-width="10"/>
+    <path d="M44 92Q110 40 176 92" stroke="var(--yellow,#F2C14E)" stroke-width="5"/>
+  </g>
+  <g stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="74" cy="62" r="5" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <circle cx="146" cy="62" r="5" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <circle cx="110" cy="54" r="13" fill="var(--yellow,#F2C14E)"/>
+    <circle cx="110" cy="54" r="5" fill="var(--art-dark,#2D5DA1)" stroke-width="3"/>
+    <rect x="14" y="64" width="30" height="86" fill="#F4F1E4"/>
+    <path d="M14 92H44M14 120H44" stroke-width="3"/>
+    <rect x="9" y="54" width="40" height="12" rx="2" fill="var(--art-dark,#2D5DA1)"/>
+    <rect x="24" y="44" width="10" height="10" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <circle cx="29" cy="38" r="8" fill="var(--yellow,#F2C14E)"/>
+    <rect x="176" y="64" width="30" height="86" fill="#F4F1E4"/>
+    <path d="M176 92H206M176 120H206" stroke-width="3"/>
+    <rect x="171" y="54" width="40" height="12" rx="2" fill="var(--art-dark,#2D5DA1)"/>
+    <rect x="186" y="44" width="10" height="10" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <circle cx="191" cy="38" r="8" fill="var(--yellow,#F2C14E)"/>
+  </g>
+</symbol>
+
+<symbol id="art-transporter" viewBox="0 0 220 160">
+  <g stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M70 146q7-6 14 0t14 0t14 0t14 0t14 0t14 0" fill="none" stroke="var(--art-dark,#2D5DA1)" stroke-width="3"/>
+    <path d="M100 34V98M120 34V98" stroke-width="3"/>
+    <rect x="82" y="98" width="56" height="18" rx="3" fill="var(--yellow,#F2C14E)"/>
+    <path d="M92 104h6M106 104h8M122 104h6" stroke-width="4"/>
+    <path d="M18 150L34 30H46L62 150Z" fill="var(--art-dark,#2D5DA1)"/>
+    <path d="M30 60H50M26 90H54M22 120H58M30 60L54 90M50 60L26 90M26 90L58 120M54 90L22 120" stroke="#F4F1E4" stroke-width="3"/>
+    <path d="M158 150L174 30H186L202 150Z" fill="var(--art-dark,#2D5DA1)"/>
+    <path d="M170 60H190M166 90H194M162 120H198M170 60L194 90M190 60L166 90M166 90L198 120M194 90L162 120" stroke="#F4F1E4" stroke-width="3"/>
+    <path d="M18 150L34 30H46L62 150ZM158 150L174 30H186L202 150Z" fill="none"/>
+    <rect x="12" y="18" width="196" height="16" fill="var(--art-main,#84AAE0)"/>
+    <path d="M12 34L24 18L36 34L48 18L60 34L72 18L84 34L96 18L108 34L120 18L132 34L144 18L156 34L168 18L180 34L192 18L204 34" fill="none" stroke-width="3"/>
+    <rect x="28" y="8" width="24" height="10" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <rect x="168" y="8" width="24" height="10" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+  </g>
+</symbol>
+
+<symbol id="art-pinkeye" viewBox="0 0 220 160">
+  <g stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="30" y="10" width="46" height="140" fill="#F4F1E4"/>
+    <path d="M40 22h8v10h-8ZM58 22h8v10h-8ZM40 46h8v10h-8ZM58 46h8v10h-8ZM40 70h8v10h-8ZM58 70h8v10h-8ZM40 94h8v10h-8ZM58 94h8v10h-8ZM40 118h8v10h-8ZM58 118h8v10h-8Z" fill="#111" stroke-width="2"/>
+    <path d="M98 26V10M176 26V14M176 14h8" fill="none" stroke-width="3"/>
+    <rect x="76" y="26" width="120" height="124" fill="var(--pink,#E0559C)"/>
+    <rect x="72" y="22" width="128" height="8" fill="#F4F1E4"/>
+    <path d="M100 78Q140 46 180 78Q140 108 100 78Z" fill="#fff"/>
+    <path d="M98 74Q140 40 182 74" fill="none" stroke-width="5"/>
+    <circle cx="140" cy="78" r="15" fill="var(--art-main,#84AAE0)"/>
+    <circle cx="140" cy="78" r="6.5" fill="#111"/>
+    <circle cx="135" cy="73" r="3.5" fill="#fff" stroke="none"/>
+    <path d="M128 102Q121 116 128 121Q135 116 128 102Z" fill="var(--art-main,#84AAE0)" stroke-width="3"/>
+    <path d="M84 150V136H190V150M100 136V150M120 136V150M140 136V150M160 136V150" fill="none" stroke-width="3"/>
+  </g>
+</symbol>
+
+<symbol id="art-stadium" viewBox="0 0 220 160">
+  <g stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M10 46V8M210 46V8" fill="none"/>
+    <rect x="0" y="4" width="20" height="12" rx="2" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <rect x="200" y="4" width="20" height="12" rx="2" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <path d="M24 42L36 24L48 42L60 24L72 42L84 24L96 42L108 24L120 42L132 24L144 42L156 24L168 42L180 24L192 42L198 33" fill="none" stroke-width="7"/>
+    <path d="M24 42L36 24L48 42L60 24L72 42L84 24L96 42L108 24L120 42L132 24L144 42L156 24L168 42L180 24L192 42L198 33" fill="none" stroke="#fff" stroke-width="3"/>
+    <rect x="14" y="40" width="192" height="12" fill="#F4F1E4"/>
+    <rect x="20" y="52" width="180" height="10" fill="#111" stroke-width="3"/>
+    <path d="M20 62H200L208 114H12Z" fill="var(--art-dark,#2D5DA1)"/>
+    <path d="M19 72H201M17 83H203M15 94H205M14 104H206" fill="none" stroke="var(--art-main,#84AAE0)" stroke-width="3"/>
+    <text x="110" y="100" text-anchor="middle" font-family="Poppins,Arial Black,sans-serif" font-weight="900" font-size="24" letter-spacing="4" fill="var(--yellow,#F2C14E)" stroke="#111" stroke-width="1.5" paint-order="stroke">WIRE</text>
+    <rect x="10" y="114" width="200" height="9" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <path d="M2 150L12 123H208L218 150Z" fill="#2E8B57"/>
+    <path d="M15 131H205M110 123V150" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <g fill="none" stroke-width="7"><path d="M30 148V108M46 148V108M30 134H46"/></g>
+    <g fill="none" stroke="#fff" stroke-width="3"><path d="M30 148V108M46 148V108M30 134H46"/></g>
+  </g>
+</symbol>
+
+<symbol id="art-stelphins" viewBox="0 0 220 160">
+  <g stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M94 98L102 78H204L212 98Z" fill="var(--art-dark,#2D5DA1)"/>
+    <rect x="94" y="98" width="118" height="52" fill="#B35E43"/>
+    <path d="M131 98V150M155 98V150M179 98V150" fill="none" stroke-width="3"/>
+    <path d="M106 140V118Q112 106 118 118V140ZM137 140V118Q143 106 149 118V140ZM161 140V118Q167 106 173 118V140ZM186 140V118Q192 106 198 118V140Z" fill="#111" stroke-width="3"/>
+    <path d="M8 106L33 84L58 106Z" fill="var(--art-dark,#2D5DA1)"/>
+    <rect x="10" y="106" width="46" height="44" fill="#B35E43"/>
+    <path d="M23 142V122Q33 104 43 122V142Z" fill="#111" stroke-width="3"/>
+    <path d="M33 108V140M23 126H43" fill="none" stroke="#F4F1E4" stroke-width="2"/>
+    <path d="M64 64L76 2L88 64Z" fill="#B35E43"/>
+    <path d="M72 38L76 29L80 38Z" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    
+    <rect x="58" y="64" width="36" height="86" fill="#B35E43"/>
+    <path d="M54 66L58 50L62 66ZM90 66L94 50L98 66Z" fill="#B35E43" stroke-width="3"/>
+    <rect x="54" y="62" width="44" height="6" fill="#F4F1E4" stroke-width="3"/>
+    <path d="M65 96V78Q69 70 73 78V96ZM79 96V78Q83 70 87 78V96Z" fill="#111" stroke-width="3"/>
+    <path d="M58 104H94" fill="none" stroke-width="3"/>
+    <path d="M66 150V124Q76 108 86 124V150Z" fill="var(--art-dark,#2D5DA1)"/>
+  </g>
+</symbol>
+
+<symbol id="art-wolf" viewBox="0 0 220 160">
+  <g stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M62 96L38 106L64 112L50 126L84 128ZM158 96L182 106L156 112L170 126L136 128Z" fill="var(--art-main,#84AAE0)"/>
+    <path d="M110 152L80 124L60 98L52 62L60 10L90 42H130L160 10L168 62L160 98L140 124Z" fill="var(--art-dark,#2D5DA1)"/>
+    <path d="M66 28L68 56L84 44ZM154 28L152 56L136 44Z" fill="var(--art-main,#84AAE0)" stroke-width="3"/>
+    <path d="M100 42L110 66L120 42" fill="var(--art-main,#84AAE0)" stroke-width="3"/>
+    <path d="M110 152L86 122L80 96L96 84L110 92L124 84L140 96L134 122Z" fill="#F4F1E4"/>
+    <path d="M72 78L96 70L92 86ZM148 78L124 70L128 86Z" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <circle cx="89" cy="78" r="3.5" fill="#111" stroke="none"/>
+    <circle cx="131" cy="78" r="3.5" fill="#111" stroke="none"/>
+    <path d="M98 118H122L110 132Z" fill="#111"/>
+    <path d="M110 132V140M110 140Q103 145 97 141M110 140Q117 145 123 141" fill="none" stroke-width="3"/>
+  </g>
+</symbol>
+
+<symbol id="art-parrhall" viewBox="0 0 220 160">
+  <g stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="46" y="30" width="9" height="16" fill="#C8623F" stroke-width="3"/>
+    <rect x="165" y="30" width="9" height="16" fill="#C8623F" stroke-width="3"/>
+    <rect x="103" y="24" width="14" height="16" fill="#F4F1E4" stroke-width="3"/>
+    <path d="M22 62L44 40H176L198 62Z" fill="var(--art-dark,#2D5DA1)"/>
+    <rect x="20" y="62" width="180" height="88" fill="#C8623F"/>
+    <rect x="16" y="59" width="188" height="6" fill="#F4F1E4" stroke-width="3"/>
+    <path d="M20 106H200" fill="none" stroke="#F4F1E4" stroke-width="4"/>
+    <path d="M30 72h9v24h-9ZM50 72h9v24h-9ZM70 72h9v24h-9ZM90 72h9v24h-9ZM121 72h9v24h-9ZM141 72h9v24h-9ZM161 72h9v24h-9ZM181 72h9v24h-9Z" fill="#fff" stroke-width="2.5"/>
+    <path d="M30 116h9v20h-9ZM50 116h9v20h-9ZM161 116h9v20h-9ZM181 116h9v20h-9Z" fill="#fff" stroke-width="2.5"/>
+    <rect x="66" y="122" width="11" height="16" fill="var(--yellow,#F2C14E)" stroke-width="2.5"/>
+    <rect x="143" y="122" width="11" height="16" fill="var(--sky,#A8D1F2)" stroke-width="2.5"/>
+    <path d="M86 150V124H134V150" fill="#111" stroke-width="3"/>
+    <path d="M102 124V150M118 124V150" fill="none" stroke="#C8623F" stroke-width="3"/>
+    <path d="M80 116H140L136 124H84Z" fill="var(--art-dark,#2D5DA1)" stroke-width="3"/>
+  </g>
+</symbol>
+
+<symbol id="art-townhall" viewBox="0 0 220 160">
+  <g stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M110 34V8" fill="none" stroke-width="3"/>
+    <path d="M110 9L126 13L110 18Z" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <rect x="52" y="36" width="9" height="14" fill="#C8623F" stroke-width="3"/>
+    <rect x="159" y="36" width="9" height="14" fill="#C8623F" stroke-width="3"/>
+    <path d="M26 58L40 46H180L194 58Z" fill="var(--art-dark,#2D5DA1)"/>
+    <rect x="22" y="58" width="176" height="64" fill="#C8623F"/>
+    <rect x="18" y="55" width="184" height="6" fill="#F4F1E4" stroke-width="3"/>
+    <path d="M30 68h8v12h-8ZM44 68h8v12h-8ZM58 68h8v12h-8ZM72 68h8v12h-8ZM140 68h8v12h-8ZM154 68h8v12h-8ZM168 68h8v12h-8ZM182 68h8v12h-8Z" fill="#fff" stroke-width="2.5"/>
+    <path d="M30 96h8v16h-8ZM44 96h8v16h-8ZM58 96h8v16h-8ZM72 96h8v16h-8ZM140 96h8v16h-8ZM154 96h8v16h-8ZM168 96h8v16h-8ZM182 96h8v16h-8Z" fill="#fff" stroke-width="2.5"/>
+    <path d="M29 95l5-4 5 4M43 95l5-4 5 4M57 95l5-4 5 4M71 95l5-4 5 4M139 95l5-4 5 4M153 95l5-4 5 4M167 95l5-4 5 4M181 95l5-4 5 4" fill="none" stroke-width="2"/>
+    <rect x="12" y="122" width="196" height="28" fill="#F4F1E4"/>
+    <path d="M22 130h8v10h-8ZM40 130h8v10h-8ZM58 130h8v10h-8ZM154 130h8v10h-8ZM172 130h8v10h-8ZM190 130h8v10h-8Z" fill="#111" stroke-width="2"/>
+    <rect x="84" y="58" width="52" height="64" fill="#F4F1E4"/>
+    <path d="M78 58L110 34L142 58Z" fill="#F4F1E4"/>
+    <circle cx="110" cy="50" r="5" fill="var(--yellow,#F2C14E)" stroke-width="3"/>
+    <path d="M91 62V120M103 62V120M117 62V120M129 62V120" fill="none" stroke-width="3"/>
+    <path d="M94 66h6v12h-6ZM120 66h6v12h-6ZM106 66h8v12h-8Z" fill="#fff" stroke-width="2.5"/>
+    <path d="M106 120V104Q110 97 114 104V120Z" fill="#111" stroke-width="3"/>
+    <path d="M82 150L94 122H126L138 150Z" fill="#F4F1E4"/>
+    <path d="M90 141H130M93 132H127" fill="none" stroke-width="3"/>
+  </g>
+</symbol>
+
+<symbol id="art-cloud" viewBox="0 0 80 40">
+  <path d="M14 35Q2 35 4 25Q6 15 18 17Q22 5 36 7Q46 0 55 11Q69 9 71 21Q79 25 75 33Q73 35 67 35Z" fill="#fff" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
+</symbol>
+
+<symbol id="art-sun" viewBox="0 0 60 60">
+  <g stroke="#111" stroke-width="4" stroke-linecap="round">
+    <path d="M30 3V10M30 50V57M3 30H10M50 30H57M11 11L16 16M44 44L49 49M49 11L44 16M11 49L16 44"/>
+    <circle cx="30" cy="30" r="12" fill="var(--yellow,#F2C14E)"/>
+  </g>
+</symbol>
+</svg>
+
+<header><div class="in">
+<div class="kick">The Warrington Scoop puzzle</div>
+<h1>Where's This?</h1>
+<p>A Warrington landmark, up close. Every wrong guess zooms out a bit more. You get five goes.</p>
+</div></header>
+<main>
+<p class="demo">Demo using the Scoop's drawn landmarks. The real version would use your own photos.</p>
+<div class="frame" id="frame" aria-label="Zoomed-in picture of a Warrington landmark" role="img">
+<svg id="pic" viewBox="0 0 220 160" preserveAspectRatio="xMidYMid slice"><use id="use" href=""/></svg>
+<span class="lens" id="lens"></span>
+</div>
+<div class="tries" id="tries" aria-hidden="true"></div>
+<form id="f" autocomplete="off">
+<input id="g" list="places" placeholder="Type a Warrington landmark…" aria-label="Your guess">
+<button class="btn go" type="submit">Guess</button>
+</form>
+<datalist id="places"></datalist>
+<div class="row"><div id="msg" role="status"></div><button class="btn" type="button" id="skip">Zoom out (uses a go)</button></div>
+<ul id="log"></ul>
+<section id="end">
+<h2 id="endT"></h2>
+<p id="fact"></p>
+<div id="score"></div>
+<button class="btn go" id="copy" type="button">Copy my result</button>
+</section>
+<div class="next"><button class="btn" id="another" type="button">Try another demo picture</button></div>
+</main>
+<script>
+{
+const ROUNDS=[
+ {art:"art-goldengates",answer:"Golden Gates",alias:["golden gates","town hall gates","gates"],focus:[110,54],fact:"The famous gilded gates in front of the Town Hall. (Mike's fun fact goes here.)"},
+ {art:"art-transporter",answer:"Transporter Bridge",alias:["transporter bridge","transporter","bank quay transporter bridge"],focus:[147,138],fact:"Warrington's transporter bridge over the Mersey. (Mike's fun fact goes here.)"},
+ {art:"art-stelphins",answer:"St Elphin's Church",alias:["st elphins church","st elphins","saint elphins","st elphin","parish church"],focus:[102,60],fact:"The parish church with the tall spire. (Mike's fun fact goes here.)"},
+ {art:"art-parrhall",answer:"Parr Hall",alias:["parr hall","the parr hall"],focus:[110,104],fact:"The town's concert hall. (Mike's fun fact goes here.)"}
+];
+const PLACES=["Golden Gates","Town Hall","Transporter Bridge","St Elphin's Church","Parr Hall","Halliwell Jones Stadium","Walton Hall","Bridge Foot","Golden Square","Warrington Museum","Pyramid","Bank Quay station","Cromwell statue","Victoria Park","Lymm Dam","Birchwood Forest Park","Warrington Market","Time Square"];
+const ZOOM=[6,4,2.6,1.7,1.25,1],MAX=5;
+const $=id=>document.getElementById(id);
+const norm=s=>s.toLowerCase().replace(/[’']/g,'').replace(/\b(the|warrington)\b/g,'').replace(/[^a-z]/g,'');
+$('places').innerHTML=PLACES.map(p=>`<option value="${p.replace(/"/g,'&quot;')}">`).join('');
+let r=0,goes=[],done=false;
+function load(i){
+ r=i;goes=[];done=false;
+ $('use').setAttribute('href','#'+ROUNDS[r].art);
+ $('end').style.display='none';$('msg').textContent='';$('log').innerHTML='';$('g').value='';
+ draw();
+}
+function draw(){
+ const R=ROUNDS[r],z=done?1:ZOOM[goes.length];
+ const [fx,fy]=R.focus;
+ const pic=$('pic');
+ pic.style.transformOrigin=`${fx/220*100}% ${fy/160*100}%`;
+ pic.style.transform=`scale(${z})`;
+ $('lens').textContent=done?'Full picture':`Zoom ${z}×`;
+ $('tries').innerHTML=Array.from({length:MAX},(_,i)=>`<span class="${goes[i]===undefined?'':goes[i].ok?'ok':'x'}"></span>`).join('');
+ $('log').innerHTML=goes.map((g,i)=>`<li><span>${i+1}. ${g.text.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span><b>${g.ok?'Yes!':'No'}</b></li>`).join('');
+ $('g').disabled=$('skip').disabled=done;
+ document.querySelector('#f .go').disabled=done;
+}
+function guess(text){
+ if(done)return;
+ const R=ROUNDS[r];
+ const ok=text!==null&&R.alias.some(a=>norm(a)===norm(text));
+ if(text!==null&&!ok&&goes.some(g=>norm(g.text)===norm(text))){$('msg').textContent='You already tried that one.';return}
+ goes.push({text:text===null?'(zoomed out)':text,ok});
+ if(ok){done=true;$('msg').textContent=['Wow, first go!','Get in!','Nice one!','Got there!','Phew, last go!'][goes.length-1]}
+ else if(goes.length>=MAX){done=true;$('msg').textContent='Out of goes.'}
+ else $('msg').textContent=text===null?'Zooming out…':'Not that. Zooming out…';
+ draw();
+ if(done)finish(ok);
+}
+function finish(won){
+ const R=ROUNDS[r];
+ $('endT').textContent=won?`It's ${R.answer}!`:`It was ${R.answer}`;
+ $('fact').textContent=R.fact;
+ const sq=goes.map(g=>g.ok?'🟩':'🟥').join('')+'⬜'.repeat(MAX-goes.length);
+ $('score').textContent=sq;
+ $('copy').textContent='Copy my result';
+ $('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(`Where's This? Warrington\n${sq}`);$('copy').textContent='Copied!'}
+  catch(_){$('copy').textContent='Copy not allowed here'}
+ };
+ $('end').style.display='block';
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('g').value.trim();if(!v)return;$('g').value='';guess(v)});
+$('skip').onclick=()=>guess(null);
+$('another').onclick=()=>load((r+1)%ROUNDS.length);
+load(0);
+}
+</script>
+</body>
+</html>
