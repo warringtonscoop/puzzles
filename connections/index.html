@@ -91,14 +91,14 @@ h1{font:900 clamp(28px,8vw,40px)/1.05 Archivo,sans-serif;margin:0 0 6px;text-ali
 {
 const GROUPS=[
  {name:"Wire legends",words:["BEVAN","BRIERS","CULLEN","MORLEY"]},
- {name:"Villages in the borough",words:["LYMM","CULCHETH","PENKETH","GRAPPENHALL"]},
+ {name:"Villages in the borough",words:["LYMM","CULCHETH","PENKETH","GRAPPEN|HALL"]},
  {name:"Town centre landmarks",words:["GOLDEN GATES","CROMWELL","TIME SQUARE","BANK QUAY"]},
- {name:"Born in Warrington",words:["EVANS","KATONA","POSTLETHWAITE","BROWN"]}
+ {name:"Born in Warrington",words:["EVANS","KATONA","POSTLE|THWAITE","BROWN"]}
 ];
 const EMO=["🟨","🟦","🟧","🟩"];
 const $=id=>document.getElementById(id);
 const board=$('board'),msg=$('msg'),clr=$('clr');
-let left=GROUPS.flatMap((g,i)=>g.words.map(w=>({w,g:i})));
+let left=GROUPS.flatMap((g,i)=>g.words.map(s=>({w:s.replace('|',''),label:s,g:i})));
 let sel=new Set(),solved=[],mistakes=0,guesses=[],tried=new Set(),over=false,busy=false;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 shuffle(left);
@@ -111,8 +111,8 @@ function fit(){
  }
 }
 function render(){
- board.innerHTML=solved.map(i=>`<div class="solved" style="background:var(--g${i})"><b>${esc(GROUPS[i].name)}</b><span>${GROUPS[i].words.map(esc).join(', ')}</span></div>`).join('')
-  +left.map(t=>`<button type="button" class="tile${sel.has(t.w)?' sel':''}${t.w.includes(' ')?' two':''}" data-w="${esc(t.w)}" aria-label="${esc(t.w)}" aria-pressed="${sel.has(t.w)}" ${over?'disabled':''}><span class="w">${esc(t.w).replace(' ','<br>')}</span></button>`).join('');
+ board.innerHTML=solved.map(i=>`<div class="solved" style="background:var(--g${i})"><b>${esc(GROUPS[i].name)}</b><span>${GROUPS[i].words.map(s=>esc(s.replace('|',''))).join(', ')}</span></div>`).join('')
+  +left.map(t=>`<button type="button" class="tile${sel.has(t.w)?' sel':''}${/[ |]/.test(t.label)?' two':''}" data-w="${esc(t.w)}" aria-label="${esc(t.w)}" aria-pressed="${sel.has(t.w)}" ${over?'disabled':''}><span class="w">${esc(t.label).replace(' ','<br>').replace('|','-<br>')}</span></button>`).join('');
  $('dots').innerHTML=[0,1,2,3].map(i=>`<span class="dot${i>=4-mistakes?' used':''}"></span>`).join('');
  clr.disabled=!sel.size||over||busy;
  fit();
