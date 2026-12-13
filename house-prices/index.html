@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Higher or Lower: Warrington house prices</title>
+<meta name="claude:search" content="A higher-or-lower guessing game with real local houses for sale. You see one house and its asking price, then guess whether the next one costs more or less; the price counts up as it is revealed. Score out of thirteen, with links to the listings at the end. Like a property price guessing game show.">
+<meta property="og:title" content="Higher or Lower: Warrington house prices">
+<meta property="og:description" content="Real Warrington houses for sale. Is the next one higher or lower?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: cheeky local game show, nosy about house prices
+IDEA: two estate-agent window cards, one price showing, one price under a sticker
+PICTURE: the two house cards with a drawn house for each type, big price figure
+COLOUR and TYPE: Scoop yellow #f6c21c, Scoop blue #1f5fae, ink #10223a, green/red for right/wrong; Archivo + Inter
+LAYOUT: logo bar, title, score row, card A, buttons, card B, then the full list at the end
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#fff8e1,#0e1a33);--ink:light-dark(#10223a,#f3f1e6);--muted:light-dark(#5a6475,#a9b3c7);
+--card:light-dark(#ffffff,#1c2b4d);--edge:light-dark(#e6d9a8,#2c3d63);
+--yellow:#f6c21c;--blue:#1f5fae;--good:#2e9b57;--bad:#d64545}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.top{background:#fff;border-bottom:5px solid var(--yellow);box-shadow:0 5px 0 var(--blue);margin-bottom:5px;padding:12px 16px 10px;text-align:center}
+.top a{display:inline-block}.top img{display:block;width:140px;height:auto}
+main{max-width:520px;margin:0 auto;padding:16px 14px 48px}
+h1{font:900 clamp(26px,7.5vw,38px)/1.05 Archivo,sans-serif;margin:0 0 4px;text-align:center}
+.how{margin:0 auto 14px;text-align:center;color:var(--muted);font-size:15px;max-width:36ch}
+.score{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;background:var(--card);
+  box-shadow:0 0 0 2px var(--blue) inset;font:800 16px Archivo,sans-serif;margin-bottom:12px}
+.score span b{display:inline-block;min-width:1.6em;margin-left:4px;padding:0 6px;border-radius:6px;background:var(--blue);color:#fff;text-align:center}
+.house{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;padding:14px;border-radius:14px;background:var(--card);
+  box-shadow:0 2px 0 var(--edge),0 0 0 1.5px var(--edge) inset;transition:box-shadow .2s}
+.house svg{width:84px;height:70px}
+.house .meta{font-size:13px;color:var(--muted);font-weight:600}
+.house h2{font:800 18px/1.15 Archivo,sans-serif;margin:2px 0}
+.house p{margin:0;font-size:14px;line-height:1.35}
+.price{font:900 clamp(26px,8vw,34px)/1 Archivo,sans-serif;margin-top:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hidden{display:inline-block;background:var(--yellow);color:#10223a;padding:2px 10px 4px;border-radius:8px;transform:rotate(-2deg)}
+.house.good{box-shadow:0 0 0 3px var(--good) inset}.house.bad{box-shadow:0 0 0 3px var(--bad) inset}
+.vs{display:flex;gap:10px;margin:12px 0}
+.btn{flex:1;min-height:56px;border-radius:14px;border:0;font:900 20px Archivo,sans-serif;cursor:pointer;touch-action:manipulation;color:#fff}
+.btn:focus-visible,.again:focus-visible,a:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.hi{background:var(--blue)}.lo{background:#10223a}
+:root[data-theme=dark] .lo{background:#3a4d78}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lo{background:#3a4d78}}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:active:not(:disabled){transform:translateY(2px)}
+#msg{text-align:center;min-height:26px;font:800 17px Archivo,sans-serif;margin:0 0 6px}
+#end{display:none}
+#end .box{padding:20px 16px;border-radius:14px;background:var(--card);box-shadow:0 0 0 2px var(--blue) inset;text-align:center;margin-bottom:16px}
+#end h2{font:900 26px Archivo,sans-serif;margin:0 0 4px}
+#end .box p{margin:0;color:var(--muted)}
+.again{margin-top:14px;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:800 16px Archivo,sans-serif;cursor:pointer}
+h3{font:800 18px Archivo,sans-serif;margin:0 0 8px}
+ol{list-style:none;padding:0;margin:0}
+ol li{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:10px 2px;border-bottom:1px solid var(--edge);font-size:14px}
+ol li b{font:800 15px Archivo,sans-serif;white-space:nowrap}
+ol a{color:inherit}
+.small{font-size:13px;color:var(--muted);margin-top:14px;text-align:center}
+@media(prefers-reduced-motion:reduce){.house{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="h-detached" viewBox="0 0 84 70"><path d="M14 34 42 10l28 24v30H14z" fill="#fff" stroke="#10223a" stroke-width="3" stroke-linejoin="round"/><path d="M8 37 42 8l34 29" fill="none" stroke="#1f5fae" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="36" y="44" width="12" height="20" fill="#f6c21c" stroke="#10223a" stroke-width="2.5"/><rect x="20" y="40" width="10" height="9" fill="#cfe3f7" stroke="#10223a" stroke-width="2.5"/><rect x="54" y="40" width="10" height="9" fill="#cfe3f7" stroke="#10223a" stroke-width="2.5"/></symbol>
+ <symbol id="h-semi" viewBox="0 0 84 70"><path d="M6 36 24 16l18 20v28H6zM42 36l18-20 18 20v28H42z" fill="#fff" stroke="#10223a" stroke-width="3" stroke-linejoin="round"/><path d="M2 38 24 14l18 20 18-20 22 24" fill="none" stroke="#1f5fae" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="48" width="9" height="16" fill="#f6c21c" stroke="#10223a" stroke-width="2.5"/><rect x="27" y="42" width="9" height="8" fill="#cfe3f7" stroke="#10223a" stroke-width="2.5"/><rect x="63" y="48" width="9" height="16" fill="#e5e5e5" stroke="#10223a" stroke-width="2.5"/><rect x="48" y="42" width="9" height="8" fill="#cfe3f7" stroke="#10223a" stroke-width="2.5"/></symbol>
+ <symbol id="h-terrace" viewBox="0 0 84 70"><path d="M4 28h76v36H4z" fill="#fff" stroke="#10223a" stroke-width="3"/><path d="M2 28 12 16h60l10 12" fill="#1f5fae" stroke="#10223a" stroke-width="3" stroke-linejoin="round"/><path d="M30 28v36M54 28v36" stroke="#10223a" stroke-width="2.5"/><rect x="36" y="46" width="10" height="18" fill="#f6c21c" stroke="#10223a" stroke-width="2.5"/><rect x="11" y="36" width="10" height="8" fill="#e5e5e5" stroke="#10223a" stroke-width="2.5"/><rect x="60" y="36" width="10" height="8" fill="#e5e5e5" stroke="#10223a" stroke-width="2.5"/><rect x="36" y="34" width="10" height="7" fill="#cfe3f7" stroke="#10223a" stroke-width="2.5"/></symbol>
+ <symbol id="h-bungalow" viewBox="0 0 84 70"><path d="M8 40h68v24H8z" fill="#fff" stroke="#10223a" stroke-width="3"/><path d="M2 42 20 24h44l18 18" fill="#1f5fae" stroke="#10223a" stroke-width="3" stroke-linejoin="round"/><rect x="37" y="46" width="11" height="18" fill="#f6c21c" stroke="#10223a" stroke-width="2.5"/><rect x="16" y="46" width="12" height="9" fill="#cfe3f7" stroke="#10223a" stroke-width="2.5"/><rect x="56" y="46" width="12" height="9" fill="#cfe3f7" stroke="#10223a" stroke-width="2.5"/></symbol>
+ <symbol id="h-villa" viewBox="0 0 84 70"><path d="M12 30h60v34H12z" fill="#fff" stroke="#10223a" stroke-width="3"/><path d="M8 32 24 10l16 22M44 32l16-22 16 22" fill="#1f5fae" stroke="#10223a" stroke-width="3" stroke-linejoin="round"/><path d="M24 4v6M60 4v6" stroke="#10223a" stroke-width="3" stroke-linecap="round"/><path d="M36 64V48a6 6 0 0 1 12 0v16" fill="#f6c21c" stroke="#10223a" stroke-width="2.5"/><path d="M19 52v-9a5 5 0 0 1 10 0v9zM55 52v-9a5 5 0 0 1 10 0v9z" fill="#cfe3f7" stroke="#10223a" stroke-width="2.5"/></symbol>
+</svg>
+<div class="top"><a href="https://warringtonscoop.co.uk" aria-label="The Warrington Scoop"><img src="scoop-logo.png" alt="Warrington Scoop" width="420" height="192"></a></div>
+<main>
+<h1>Higher or Lower?</h1>
+<p class="how">Real Warrington houses for sale right now. Does the next one cost more or less?</p>
+<div class="score"><span>Score<b id="sc">0</b></span><span id="rd"></span></div>
+<div id="play">
+<div class="house" id="cardA"></div>
+<div class="vs">
+<button class="btn hi" id="hi" type="button">Higher ▲</button>
+<button class="btn lo" id="lo" type="button">Lower ▼</button>
+</div>
+<div id="msg" role="status"></div>
+<div class="house" id="cardB"></div>
+</div>
+<section id="end">
+<div class="box">
+<h2 id="endT"></h2>
+<p id="endS"></p>
+<button class="again" id="again" type="button">Play again</button>
+</div>
+<h3>Today's houses, cheapest first</h3>
+<ol id="list"></ol>
+<p class="small">Asking prices from Rightmove on 13 December 2026. Some may have sold or changed since.</p>
+</section>
+</main>
+<script>
+{
+const HOUSES=[
+ {id:96189336,price:165000,beds:3,type:"mid-terrace",icon:"terrace",street:"Marshall Avenue",area:"Warrington WA5",note:"A family home with three bedrooms."},
+ {id:96160689,price:415000,beds:2,type:"detached bungalow",icon:"bungalow",street:"Marlfield Road",area:"Grappenhall",note:"Conservatory, garage and a big back garden."},
+ {id:96156354,price:180000,beds:3,type:"semi-detached",icon:"semi",street:"Shaws Avenue",area:"Warrington WA2",note:"Traditional semi with two bathrooms, no chain."},
+ {id:96299922,price:325000,beds:3,type:"semi-detached",icon:"semi",street:"Whitesands Road",area:"Lymm",note:"A short walk from Lymm village."},
+ {id:96112449,price:335000,beds:3,type:"terraced",icon:"terrace",street:"Racefield Close",area:"Lymm",note:"Three-bed terrace with a big dining kitchen."},
+ {id:96324972,price:150000,beds:2,type:"terraced",icon:"terrace",street:"Wilkinson Street",area:"Warrington WA2",note:"Two-bed terrace close to the town centre."},
+ {id:96093822,price:325000,beds:3,type:"terraced",icon:"terrace",street:"Chester Road",area:"Warrington WA4",note:"Full of character, with three reception rooms."},
+ {id:88492917,price:350000,beds:5,type:"detached bungalow",icon:"bungalow",street:"Regent Avenue",area:"Padgate",note:"A five-bedroom bungalow built in 1955."},
+ {id:96297621,price:515000,beds:4,type:"semi-detached",icon:"semi",street:"Arley Avenue",area:"Stockton Heath",note:"Extended semi in the middle of the village."},
+ {id:95854866,price:595000,beds:6,type:"detached",icon:"detached",street:"Marsh Brook Close",area:"Rixton",note:"Six bedrooms on a quiet cul-de-sac."},
+ {id:96237828,price:575000,beds:3,type:"detached",icon:"detached",street:"Clarence Road",area:"Grappenhall",note:"Renovated top to bottom."},
+ {id:96206739,price:210000,beds:2,type:"semi-detached",icon:"semi",street:"Greenfinch Grove",area:"Birchwood",note:"Two-bed semi with parking and a garden."},
+ {id:95903451,price:725000,beds:4,type:"townhouse",icon:"semi",street:"Barsbank Lane",area:"Lymm",note:"Three floors on a gated development."},
+ {id:172275152,price:1395000,beds:8,type:"Victorian villa",icon:"villa",street:"Ackers Road",area:"Stockton Heath",note:"Gothic villa from 1865, with electric gates."}
+];
+const ROUNDS=HOUSES.length-1;
+const $=id=>document.getElementById(id);
+const gbp=n=>'£'+Math.round(n).toLocaleString('en-GB');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let i=0,score=0,busy=false;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function card(h,show){
+ return `<svg aria-hidden="true"><use href="#h-${h.icon}"/></svg><div>
+ <div class="meta">${esc(h.area)}</div>
+ <h2>${h.beds}-bed ${esc(h.type)}, ${esc(h.street)}</h2>
+ <p>${esc(h.note)}</p>
+ <div class="price">${show?gbp(h.price):'<span class="hidden">£ ???</span>'}</div></div>`;
+}
+function draw(){
+ $('cardA').className='house';$('cardB').className='house';
+ $('cardA').innerHTML=card(HOUSES[i],true);
+ $('cardB').innerHTML=card(HOUSES[i+1],false);
+ $('sc').textContent=score;
+ $('rd').textContent=`House ${i+1} of ${ROUNDS}`;
+ $('hi').disabled=$('lo').disabled=false;
+}
+function countUp(el,to,done){
+ if(reduce){el.textContent=gbp(to);return done()}
+ const t0=performance.now(),dur=900;
+ const step=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=gbp(to*e);p<1?requestAnimationFrame(step):done()};
+ requestAnimationFrame(step);
+}
+function guess(up){
+ if(busy)return;busy=true;
+ $('hi').disabled=$('lo').disabled=true;
+ const a=HOUSES[i].price,b=HOUSES[i+1].price;
+ const right=b===a||(up?b>a:b<a);
+ const pr=$('cardB').querySelector('.price');
+ countUp(pr,b,()=>{
+  $('cardB').classList.add(right?'good':'bad');
+  if(right)score++;
+  $('sc').textContent=score;
+  const diff=Math.abs(b-a);
+  $('msg').textContent=right?(diff<15000?`Yes! Only ${gbp(diff)} in it`:['Nice one!','Spot on!','Get in!','Correct!'][score%4]):(diff<15000?`So close! Just ${gbp(diff)} ${b>a?'more':'less'}`:`No! It's ${gbp(diff)} ${b>a?'more':'less'}`);
+  setTimeout(()=>{
+   busy=false;i++;
+   if(i>=ROUNDS)finish();else{$('msg').textContent='';draw()}
+  },1500);
+ });
+}
+function finish(){
+ $('play').style.display='none';$('end').style.display='block';
+ $('rd').textContent='Finished';
+ $('endT').textContent=`You got ${score} out of ${ROUNDS}`;
+ $('endS').textContent=score>=11?'Estate agent material.':score>=8?'You know your Warrington.':score>=5?'Not bad at all.':'Better stick to Rightmove browsing!';
+ $('list').innerHTML=[...HOUSES].sort((x,y)=>x.price-y.price).map(h=>`<li><span>${h.beds}-bed ${esc(h.type)}, <a href="https://www.rightmove.co.uk/properties/${h.id}">${esc(h.street)}, ${esc(h.area)}</a></span><b>${gbp(h.price)}</b></li>`).join('');
+ scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+}
+$('hi').onclick=()=>guess(true);
+$('lo').onclick=()=>guess(false);
+$('again').onclick=()=>{i=0;score=0;$('msg').textContent='';$('play').style.display='';$('end').style.display='none';draw()};
+draw();
+}
+</script>
+</body>
+</html>
