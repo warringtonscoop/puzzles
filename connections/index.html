@@ -83,7 +83,6 @@ h1{font:900 clamp(28px,8vw,40px)/1.05 Archivo,sans-serif;margin:0 0 6px;text-ali
 <section id="end">
 <h2 id="endT"></h2>
 <div id="grid"></div>
-<button class="btn go" id="copy" type="button">Copy my result</button>
 <p>Reply to the Scoop with your grid and we'll give the best a shout-out.<br><a href="https://warringtonscoop.co.uk">warringtonscoop.co.uk</a></p>
 </section>
 </main>
@@ -158,11 +157,6 @@ function finish(won){
  $('end').style.display='block';
  setTimeout(()=>$('end').scrollIntoView({behavior:'smooth',block:'nearest'}),400);
 }
-$('copy').onclick=async e=>{
- const txt=`Warrington Connections\n${guesses.join('\n')}\nwarringtonscoop.github.io/puzzles/connections`;
- try{await navigator.clipboard.writeText(txt);e.target.textContent='Copied!'}
- catch(_){e.target.textContent='Copy not allowed here'}
-};
 addEventListener('resize',fit);
 document.fonts&&document.fonts.ready.then(fit);
 render();
