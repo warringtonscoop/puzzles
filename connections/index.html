@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Warrington Connections</title>
-<meta name="claude:search" content="A word-grouping puzzle: sixteen Warrington words to sort into four hidden groups of four, with four mistakes allowed. Tap four tiles and the guess is checked straight away; solved groups turn into coloured bars, and a shareable emoji score appears at the end. Similar to a connections-style newspaper puzzle.">
+<meta name="claude:search" content="A word-grouping puzzle: sixteen Warrington words to sort into four hidden groups of four, with six mistakes allowed. Tap four tiles and the guess is checked straight away; solved groups turn into coloured bars, and a coloured grid of your guesses appears at the end. Similar to a connections-style newspaper puzzle.">
 <meta property="og:title" content="Warrington Connections">
 <meta property="og:description" content="Sixteen Warrington words, four groups. Can you sort them?">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,9 +52,11 @@ h1{font:900 clamp(28px,8vw,40px)/1.05 Archivo,sans-serif;margin:0 0 6px;text-ali
 .shake{animation:shake .4s}
 @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 @media(prefers-reduced-motion:reduce){.solved,.shake{animation:none}.tile{transition:none}}
-.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 6px;flex-wrap:wrap}
-.lives{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted)}
-.dot{display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--blue)}
+.bar{display:flex;flex-direction:column;align-items:center;gap:12px;margin:16px 0 6px}
+.lives{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:12px;background:var(--tile);box-shadow:0 0 0 2px var(--blue) inset}
+.lives b{font:800 16px Archivo,sans-serif}
+.lives b span{display:inline-block;min-width:1.4em;margin-left:4px;padding:0 6px;border-radius:6px;background:var(--blue);color:#fff;text-align:center}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--blue)}
 .dot.used{background:transparent;box-shadow:0 0 0 2px var(--edge) inset}
 .btn{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);
   font:800 15px Archivo,sans-serif;cursor:pointer;touch-action:manipulation}
@@ -73,10 +75,10 @@ h1{font:900 clamp(28px,8vw,40px)/1.05 Archivo,sans-serif;margin:0 0 6px;text-ali
 <div class="top"><a href="https://warringtonscoop.co.uk" aria-label="The Warrington Scoop"><img src="scoop-logo.png" alt="Warrington Scoop" width="420" height="192"></a></div>
 <main>
 <h1>Warrington Connections</h1>
-<p class="how">Find four groups of four. Tap four words that go together. You can make four mistakes.</p>
+<p class="how">Find four groups of four. Tap four words that go together. You can make six mistakes.</p>
 <div id="board" aria-live="polite"></div>
 <div class="bar">
-<div class="lives">Mistakes left <span id="dots" style="display:flex;gap:6px"></span></div>
+<div class="lives"><b>Mistakes left<span id="num">6</span></b><span id="dots" style="display:flex;gap:7px" aria-hidden="true"></span></div>
 <button class="btn" id="clr" type="button" disabled>Deselect all</button>
 </div>
 <div id="msg" role="status"></div>
@@ -94,6 +96,8 @@ const GROUPS=[
  {name:"Town centre landmarks",words:["GOLDEN GATES","CROMWELL","TIME SQUARE","BANK QUAY"]},
  {name:"Born in Warrington",words:["EVANS","KATONA","POSTLE|THWAITE","BROWN"]}
 ];
+const MAXM=6;
+function lives(){$('dots').innerHTML=Array.from({length:MAXM},(_,i)=>`<span class="dot${i>=MAXM-mistakes?' used':''}"></span>`).join('');$('num').textContent=MAXM-mistakes}
 const EMO=["🟨","🟦","🟧","🟩"];
 const $=id=>document.getElementById(id);
 const board=$('board'),msg=$('msg'),clr=$('clr');
@@ -112,7 +116,7 @@ function fit(){
 function render(){
  board.innerHTML=solved.map(i=>`<div class="solved" style="background:var(--g${i})"><b>${esc(GROUPS[i].name)}</b><span>${GROUPS[i].words.map(s=>esc(s.replace('|',''))).join(', ')}</span></div>`).join('')
   +left.map(t=>`<button type="button" class="tile${sel.has(t.w)?' sel':''}${/[ |]/.test(t.label)?' two':''}" data-w="${esc(t.w)}" aria-label="${esc(t.w)}" aria-pressed="${sel.has(t.w)}" ${over?'disabled':''}><span class="w">${esc(t.label).replace(' ','<br>').replace('|','-<br>')}</span></button>`).join('');
- $('dots').innerHTML=[0,1,2,3].map(i=>`<span class="dot${i>=4-mistakes?' used':''}"></span>`).join('');
+ lives();
  clr.disabled=!sel.size||over||busy;
  fit();
 }
@@ -141,10 +145,10 @@ function check(){
   mistakes++;
   msg.textContent=best===3?'One away…':'Not quite';
   board.querySelectorAll('.tile.sel').forEach(t=>{t.classList.remove('shake');void t.offsetWidth;t.classList.add('shake')});
-  $('dots').innerHTML=[0,1,2,3].map(i=>`<span class="dot${i>=4-mistakes?' used':''}"></span>`).join('');
+  lives();
   setTimeout(()=>{
    sel.clear();busy=false;
-   if(mistakes>=4){[...new Set(left.map(t=>t.g))].forEach(g=>solved.push(g));left=[];finish(false)}
+   if(mistakes>=MAXM){[...new Set(left.map(t=>t.g))].forEach(g=>solved.push(g));left=[];finish(false)}
    render();
   },650);
  }
